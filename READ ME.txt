@@ -1,0 +1,10 @@
+Word Snake
+A snake game for practicing 52 English and Korean words.
+
+How to run: open index.html in a web browser. No installation needed.
+
+Controls: Arrow keys or WASD to move, P or Esc to pause.
+On phones: swipe to move, tap to pause.
+
+Rules: eat the pieces of the shown word's translation in the
+correct order. A wrong piece, a wall or your own body ends the game.

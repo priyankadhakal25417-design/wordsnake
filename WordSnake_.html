@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="only light">
+<meta name="darkreader-lock">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Snake</title>
+<style>
+:root { color-scheme: only light; }
+body { text-align: center; font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", Arial, sans-serif; background: white; color: #444444; margin: 0; padding: 10px; }
+#top { font-size: 36px; margin: 10px; }
+#score { font-size: 20px; margin: 10px; }
+canvas { background: #ffe3ec; border-radius: 12px; max-width: 95vw; height: auto; touch-action: none; }
+</style>
+</head>
+<body>
+
+<!-- the word shown at the top of the screen -->
+<div id="top">Word Snake</div>
+
+<!-- the game board -->
+<canvas id="game" width="400" height="400"></canvas>
+
+<!-- the score -->
+<div id="score">Score: 0 &nbsp;&nbsp; Best: 0</div>
+
+<script>
+// THE WORDS 
+
+// a list of words, each one has english, korean, the korean pieces (syllables)
+// and long: false for basic words (2-3 pieces), true for long words (4 or more pieces)
+var words = [
+  { english: "Hello", korean: "안녕", k: ["안", "녕"], long: false },
+  { english: "Busan", korean: "부산", k: ["부", "산"], long: false },
+  { english: "Seoul", korean: "서울", k: ["서", "울"], long: false },
+  { english: "Love", korean: "사랑", k: ["사", "랑"], long: false },
+  { english: "Friend", korean: "친구", k: ["친", "구"], long: false },
+  { english: "School", korean: "학교", k: ["학", "교"], long: false },
+  { english: "Thanks", korean: "고마워", k: ["고", "마", "워"], long: false },
+  { english: "Thank you", korean: "감사합니다", k: ["감", "사", "합", "니", "다"], long: true },
+  { english: "I love you", korean: "사랑합니다", k: ["사", "랑", "합", "니", "다"], long: true },
+  { english: "Sorry", korean: "미안합니다", k: ["미", "안", "합", "니", "다"], long: true },
+  { english: "Welcome", korean: "환영합니다", k: ["환", "영", "합", "니", "다"], long: true },
+  { english: "Korea", korean: "대한민국", k: ["대", "한", "민", "국"], long: true },
+  // words taken from the project report
+  { english: "Game", korean: "게임", k: ["게", "임"], long: false },
+  { english: "Word", korean: "단어", k: ["단", "어"], long: false },
+  { english: "Score", korean: "점수", k: ["점", "수"], long: false },
+  { english: "Student", korean: "학생", k: ["학", "생"], long: false },
+  { english: "Study", korean: "공부", k: ["공", "부"], long: false },
+  { english: "Language", korean: "언어", k: ["언", "어"], long: false },
+  { english: "Keyboard", korean: "키보드", k: ["키", "보", "드"], long: false },
+  { english: "Project", korean: "프로젝트", k: ["프", "로", "젝", "트"], long: true },
+  { english: "JavaScript", korean: "자바스크립트", k: ["자", "바", "스", "크", "립", "트"], long: true },
+  // more everyday words
+  { english: "Mother", korean: "어머니", k: ["어", "머", "니"], long: false },
+  { english: "Father", korean: "아버지", k: ["아", "버", "지"], long: false },
+  { english: "Family", korean: "가족", k: ["가", "족"], long: false },
+  { english: "Teacher", korean: "선생님", k: ["선", "생", "님"], long: false },
+  { english: "Morning", korean: "아침", k: ["아", "침"], long: false },
+  { english: "Evening", korean: "저녁", k: ["저", "녁"], long: false },
+  { english: "Today", korean: "오늘", k: ["오", "늘"], long: false },
+  { english: "Tomorrow", korean: "내일", k: ["내", "일"], long: false },
+  { english: "Yesterday", korean: "어제", k: ["어", "제"], long: false },
+  { english: "House", korean: "주택", k: ["주", "택"], long: false },
+  { english: "Apple", korean: "사과", k: ["사", "과"], long: false },
+  { english: "Banana", korean: "바나나", k: ["바", "나", "나"], long: false },
+  { english: "Coffee", korean: "커피", k: ["커", "피"], long: false },
+  { english: "Milk", korean: "우유", k: ["우", "유"], long: false },
+  { english: "Bread", korean: "식빵", k: ["식", "빵"], long: false },
+  { english: "Rice", korean: "쌀밥", k: ["쌀", "밥"], long: false },
+  { english: "Cat", korean: "고양이", k: ["고", "양", "이"], long: false },
+  { english: "Dog", korean: "강아지", k: ["강", "아", "지"], long: false },
+  { english: "Rabbit", korean: "토끼", k: ["토", "끼"], long: false },
+  { english: "Tiger", korean: "호랑이", k: ["호", "랑", "이"], long: false },
+  { english: "Sky", korean: "하늘", k: ["하", "늘"], long: false },
+  { english: "Sea", korean: "바다", k: ["바", "다"], long: false },
+  { english: "Tree", korean: "나무", k: ["나", "무"], long: false },
+  { english: "Weather", korean: "날씨", k: ["날", "씨"], long: false },
+  { english: "Summer", korean: "여름", k: ["여", "름"], long: false },
+  { english: "Winter", korean: "겨울", k: ["겨", "울"], long: false },
+  { english: "Hospital", korean: "병원", k: ["병", "원"], long: false },
+  { english: "Market", korean: "시장", k: ["시", "장"], long: false },
+  { english: "Library", korean: "도서관", k: ["도", "서", "관"], long: false },
+  { english: "Airport", korean: "공항", k: ["공", "항"], long: false },
+  { english: "Computer", korean: "컴퓨터", k: ["컴", "퓨", "터"], long: false }
+];
+
+// ---------- THE VARIABLES ----------
+
+var canvas = document.getElementById("game");
+var ctx = canvas.getContext("2d");
+
+// the size of one square on the board
+var size = 40;
+// how many squares fit in one row (400 / 40 = 10)
+var cells = 10;
+
+var score = 0;
+var best = 0;
+
+// the snake is a list of squares, it starts with one square
+var snake = [{ x: 2, y: 5 }];
+
+// the direction the snake will move next (dx is left/right, dy is up/down)
+var dx = 1;
+var dy = 0;
+// the direction the snake really moved last time
+var lastDx = 1;
+var lastDy = 0;
+
+// the food squares on the board
+var foods = [];
+
+var word = words[0];
+// the pieces we must eat (korean syllables or english letters)
+var pieces = [];
+// how many pieces we already ate in the right order
+var progress = 0;
+
+// mode is "english" (top shows english, board has korean)
+// or "korean" (top shows korean, board has the english letters)
+var mode = "english";
+// how many more words before the mode changes (1 or 2)
+var modeLeft = 1;
+
+var timer = null;
+
+// the state of the game: "start", "playing", "paused" or "gameover"
+var state = "start";
+
+// after this many words, only long words come (5 or 6, chosen when the game starts)
+var longStart = 5;
+
+// the time when the game ended (stops an accidental restart)
+var endTime = 0;
+
+// load the best score saved in the browser (if it works)
+try {
+  best = parseInt(localStorage.getItem("wordSnakeBest")) || 0;
+} catch (e) {
+  best = 0;
+}
+
+// ---------- SMALL HELPER FUNCTIONS ----------
+
+// give a random number from 0 up to (max - 1)
+function random(max) {
+  return Math.floor(Math.random() * max);
+}
+
+// true for a few seconds after a word is finished (the snake is slower then)
+var slow = false;
+var slowTimer = null;
+
+// how many milliseconds between two moves of the snake
+function getDelay() {
+  // just after a word is finished the snake is slow
+  if (slow) {
+    return 500;
+  }
+  // otherwise the snake gets faster when the score is higher (slowest 300, fastest 150)
+  return Math.max(150, 300 - score * 10);
+}
+
+// make the snake slow for 2.5 seconds, then normal again
+function slowDown() {
+  slow = true;
+  clearTimeout(slowTimer);
+  slowTimer = setTimeout(function () {
+    slow = false;
+    // only change the speed if the game is running
+    if (state == "playing") {
+      clearInterval(timer);
+      timer = setInterval(move, getDelay());
+    }
+  }, 2500);
+}
+
+// show the score and the best score
+function showScore() {
+  document.getElementById("score").innerHTML = "Score: " + score + " &nbsp;&nbsp; Best: " + best;
+}
+
+// save the best score
+function saveBest() {
+  if (score > best) {
+    best = score;
+    try {
+      localStorage.setItem("wordSnakeBest", best);
+    } catch (e) {
+      // if saving does not work, just ignore it
+    }
+  }
+  showScore();
+}
+
+// find an empty square (no snake, no food, not too close to the head)
+function emptySquare() {
+  var spot;
+  while (true) {
+    spot = { x: random(cells), y: random(cells) };
+    var free = true;
+    for (var i = 0; i < snake.length; i++) {
+      if (snake[i].x == spot.x && snake[i].y == spot.y) {
+        free = false;
+      }
+    }
+    for (var j = 0; j < foods.length; j++) {
+      if (foods[j].x == spot.x && foods[j].y == spot.y) {
+        free = false;
+      }
+    }
+    // do not put food too close to the snake's head
+    if (Math.abs(spot.x - snake[0].x) < 3 && Math.abs(spot.y - snake[0].y) < 2) {
+      free = false;
+    }
+    if (free) {
+      return spot;
+    }
+  }
+}
+
+// ---------- SETTING UP A NEW WORD ----------
+
+// start a new word (the snake keeps going, it is not reset)
+function newWord() {
+  // at first only basic words, after 5-6 words only long words
+  var wantLong = score >= longStart;
+  var list = [];
+  for (var w = 0; w < words.length; w++) {
+    if (words[w].long == wantLong) {
+      list.push(words[w]);
+    }
+  }
+  // pick a random word from the list, but not the same word as before
+  var oldWord = word;
+  while (word == oldWord) {
+    word = list[random(list.length)];
+  }
+  progress = 0;
+  foods = [];
+
+  if (mode == "english") {
+    // the top shows the english word, the board has the korean pieces
+    document.getElementById("top").innerHTML = word.english;
+    pieces = word.k;
+  } else {
+    // the top shows the korean word, the board has the english letters
+    document.getElementById("top").innerHTML = word.korean;
+    // take the english word, remove the spaces, make capital letters, split into letters
+    pieces = word.english.replace(/ /g, "").toUpperCase().split("");
+  }
+
+  // make one food for every piece
+  for (var i = 0; i < pieces.length; i++) {
+    var spot = emptySquare();
+    spot.text = pieces[i];
+    foods.push(spot);
+  }
+
+  draw();
+}
+
+// ---------- STARTING AND ENDING ----------
+
+// start the whole game from the beginning
+function startGame() {
+  score = 0;
+  showScore();
+  mode = "english";
+  modeLeft = random(2) + 1;
+  longStart = 5 + random(2);
+  // no slow time at the start of a new game
+  clearTimeout(slowTimer);
+  slow = false;
+  state = "playing";
+  // the snake starts with one square, moving right
+  snake = [{ x: 2, y: 5 }];
+  dx = 1;
+  dy = 0;
+  lastDx = 1;
+  lastDy = 0;
+  newWord();
+  clearInterval(timer);
+  timer = setInterval(move, getDelay());
+}
+
+// the game is over
+function gameOver() {
+  clearInterval(timer);
+  clearTimeout(slowTimer);
+  slow = false;
+  state = "gameover";
+  endTime = Date.now();
+  saveBest();
+  document.getElementById("top").innerHTML = "Game Over";
+  draw();
+  drawMessage("Game Over", "");
+}
+
+// the word is finished: the next word comes right away
+function wordComplete() {
+  // add 1 point
+  score = score + 1;
+  saveBest();
+
+  // count down the words for this mode, then change the mode
+  modeLeft = modeLeft - 1;
+  if (modeLeft == 0) {
+    if (mode == "english") {
+      mode = "korean";
+    } else {
+      mode = "english";
+    }
+    modeLeft = random(2) + 1;
+  }
+
+  // the snake keeps its place and direction, but goes back to one square
+  snake = [snake[0]];
+
+  // make the next word right now
+  newWord();
+
+  // the snake is slow for 2.5 seconds, then it goes back to normal
+  slowDown();
+  clearInterval(timer);
+  timer = setInterval(move, getDelay());
+}
+
+// pause or continue the game
+function togglePause() {
+  if (state == "playing") {
+    clearInterval(timer);
+    state = "paused";
+    draw();
+    drawMessage("Paused", "");
+  } else if (state == "paused") {
+    state = "playing";
+    draw();
+    timer = setInterval(move, getDelay());
+  }
+}
+
+// ---------- MOVING THE SNAKE ----------
+
+// change the direction (but never turn around backwards)
+function setDirection(newDx, newDy) {
+  if (newDx == -lastDx && newDy == -lastDy) {
+    return;
+  }
+  dx = newDx;
+  dy = newDy;
+  // draw again right away, so the eyes turn at once
+  draw();
+}
+
+// this runs again and again by the timer
+function move() {
+  var head = { x: snake[0].x + dx, y: snake[0].y + dy };
+  lastDx = dx;
+  lastDy = dy;
+
+  // if the head is outside the board
+  if (head.x < 0 || head.x >= cells || head.y < 0 || head.y >= cells) {
+    gameOver();
+    return;
+  }
+
+  // check if the head touches the snake body
+  for (var i = 0; i < snake.length; i++) {
+    if (snake[i].x == head.x && snake[i].y == head.y) {
+      gameOver();
+      return;
+    }
+  }
+
+  // add the new head at the front of the snake
+  snake.unshift(head);
+
+  // look for a food under the head
+  var eaten = -1;
+  for (var j = 0; j < foods.length; j++) {
+    if (foods[j].x == head.x && foods[j].y == head.y) {
+      eaten = j;
+    }
+  }
+
+  if (eaten == -1) {
+    // nothing eaten: remove the tail so the snake keeps the same length
+    snake.pop();
+  } else {
+    if (foods[eaten].text == pieces[progress]) {
+      // right piece, go to the next one
+      progress = progress + 1;
+      foods.splice(eaten, 1);
+      if (progress == pieces.length) {
+        // the word is done, the next word comes right away
+        wordComplete();
+        return;
+      }
+    } else {
+      // wrong piece, game over
+      gameOver();
+      return;
+    }
+  }
+
+  draw();
+}
+
+// ---------- DRAWING ----------
+
+// draw the board
+function draw() {
+  // paint the pink background on the board itself
+  ctx.fillStyle = "#ffe3ec";
+  ctx.fillRect(0, 0, 400, 400);
+
+  // draw a light grid
+  ctx.strokeStyle = "#ffd3e0";
+  ctx.lineWidth = 1;
+  for (var g = 0; g <= cells; g++) {
+    ctx.beginPath();
+    ctx.moveTo(g * size, 0);
+    ctx.lineTo(g * size, 400);
+    ctx.moveTo(0, g * size);
+    ctx.lineTo(400, g * size);
+    ctx.stroke();
+  }
+
+  // draw the snake (the head is darker green)
+  for (var i = 0; i < snake.length; i++) {
+    if (i == 0) {
+      ctx.fillStyle = "#4caf70";
+    } else {
+      ctx.fillStyle = "#8fd9a8";
+    }
+    ctx.fillRect(snake[i].x * size, snake[i].y * size, size - 2, size - 2);
+  }
+
+  // draw two small eyes on the head, they look in the direction the snake is going
+  var centerX = snake[0].x * size + (size - 2) / 2;
+  var centerY = snake[0].y * size + (size - 2) / 2;
+  // the eyes are a little forward (dx, dy) and a little to each side (-dy, dx)
+  for (var e = -1; e <= 1; e += 2) {
+    var eyeX = centerX + dx * 8 + (-dy) * 8 * e;
+    var eyeY = centerY + dy * 8 + dx * 8 * e;
+    // the white of the eye
+    ctx.fillStyle = "white";
+    ctx.beginPath();
+    ctx.arc(eyeX, eyeY, 5, 0, Math.PI * 2);
+    ctx.fill();
+    // the black dot of the eye, a little forward
+    ctx.fillStyle = "#333333";
+    ctx.beginPath();
+    ctx.arc(eyeX + dx * 1.5, eyeY + dy * 1.5, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // draw the food squares with their text
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (var j = 0; j < foods.length; j++) {
+    var fx = foods[j].x * size;
+    var fy = foods[j].y * size;
+    ctx.fillStyle = "#fff176";
+    ctx.fillRect(fx, fy, size - 2, size - 2);
+    ctx.strokeStyle = "#e6c84d";
+    ctx.strokeRect(fx, fy, size - 2, size - 2);
+    ctx.font = "20px 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', Arial, sans-serif";
+    ctx.fillStyle = "#333333";
+    ctx.fillText(foods[j].text, fx + (size - 2) / 2, fy + (size - 2) / 2);
+  }
+}
+
+// draw a message in the middle of the board
+function drawMessage(line1, line2) {
+  ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+  ctx.fillRect(0, 150, 400, 100);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#333333";
+  ctx.font = "bold 32px Arial, sans-serif";
+  ctx.fillText(line1, 200, 185);
+  ctx.font = "16px Arial, sans-serif";
+  ctx.fillText(line2, 200, 222);
+}
+
+// ---------- THE KEYBOARD ----------
+
+document.addEventListener("keydown", function (event) {
+  var key = event.key;
+
+  // find out which direction the key means (if any)
+  var dir = null;
+  if (key == "ArrowUp" || key == "w" || key == "W") { dir = [0, -1]; }
+  if (key == "ArrowDown" || key == "s" || key == "S") { dir = [0, 1]; }
+  if (key == "ArrowLeft" || key == "a" || key == "A") { dir = [-1, 0]; }
+  if (key == "ArrowRight" || key == "d" || key == "D") { dir = [1, 0]; }
+
+  // stop the page from scrolling when we press arrows or space
+  if (dir != null || key == " " || key == "Enter") {
+    event.preventDefault();
+  }
+
+  // start screen or game over screen: start a new game
+  if (state == "start" || state == "gameover") {
+    // wait half a second so we do not restart by accident
+    if (state == "gameover" && Date.now() - endTime < 500) {
+      return;
+    }
+    if (dir != null || key == " " || key == "Enter") {
+      startGame();
+      if (dir != null) {
+        setDirection(dir[0], dir[1]);
+      }
+    }
+    return;
+  }
+
+  // pause with P (or Escape)
+  if (key == "p" || key == "P" || key == "Escape") {
+    togglePause();
+    return;
+  }
+
+  // when paused, Space or Enter continue the game
+  if (state == "paused") {
+    if (key == " " || key == "Enter") {
+      togglePause();
+    }
+    return;
+  }
+
+  // change the direction while playing
+  if (state == "playing" && dir != null) {
+    setDirection(dir[0], dir[1]);
+  }
+});
+
+// ---------- TOUCH (SWIPE) FOR PHONES ----------
+
+var touchX = 0;
+var touchY = 0;
+
+canvas.addEventListener("touchstart", function (event) {
+  touchX = event.touches[0].clientX;
+  touchY = event.touches[0].clientY;
+});
+
+canvas.addEventListener("touchend", function (event) {
+  var moveX = event.changedTouches[0].clientX - touchX;
+  var moveY = event.changedTouches[0].clientY - touchY;
+
+  // a short touch is a tap: start the game, or pause / continue
+  if (Math.abs(moveX) < 30 && Math.abs(moveY) < 30) {
+    if (state == "start" || (state == "gameover" && Date.now() - endTime > 500)) {
+      startGame();
+    } else if (state == "playing" || state == "paused") {
+      togglePause();
+    }
+    return;
+  }
+
+  // a long touch is a swipe: find the biggest direction
+  var newDx = 0;
+  var newDy = 0;
+  if (Math.abs(moveX) > Math.abs(moveY)) {
+    newDx = moveX > 0 ? 1 : -1;
+  } else {
+    newDy = moveY > 0 ? 1 : -1;
+  }
+
+  if (state == "start" || (state == "gameover" && Date.now() - endTime > 500)) {
+    startGame();
+  }
+  if (state == "playing") {
+    setDirection(newDx, newDy);
+  }
+});
+
+// ---------- THE FIRST SCREEN ----------
+
+draw();
+drawMessage("Word Snake", "Press an arrow key");
+showScore();
+</script>
+
+</body>
+</html>
